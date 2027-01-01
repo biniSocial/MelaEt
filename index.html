@@ -142,11 +142,14 @@ put("register",`<div class="book"><i></i><div class="card"><h2>${t(T.reg)}</h2><
 for(const k in old)$("#f").elements[k].value=old[k];
 $("#f").oninput=e=>{const i=e.target,bad={name:/[^\p{L}\p{M} .'’-]/gu,phone:/[^0-9]/g,city:/[^\p{L}\p{M} .'’-]/gu}[i.name];if(bad&&!e.isComposing){const v=i.value.replace(bad,"").replace(/ {2,}/g," ");if(v!==i.value)i.value=v}$("#note").textContent="";$("#note").className="full"};
 $("#f").onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector("button"),note=$("#note"),d=Object.fromEntries(new FormData(f));
-note.textContent="";note.className="full";btn.disabled=true;btn.textContent=t(T.sending);
+note.textContent="";note.className="full";
+let done=[];try{done=JSON.parse(localStorage.getItem("melaSent"))||[]}catch(err){}
+if(done.includes(d.phone)){note.textContent=L?"በዚህ ስልክ ቁጥር ቀድመው ተመዝግበዋል።":"You have already registered with this phone number.";note.className="full err";return}
+btn.disabled=true;btn.textContent=t(T.sending);
 let ok=false,why="";
 try{const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:"91054130-f171-4253-aea2-556cbc7067c1",subject:"New Mela ET registration",name:d.name.trim(),phone:d.phone,city:d.city,plan:[basic,pro][d.plan][0],job:d.job})});
 const j=await r.json().catch(()=>({}));ok=r.ok&&String(j.success)==="true";if(!ok)why="HTTP "+r.status+": "+(j.message||j.body?.message||"no details")}catch(err){why=err.name+": "+err.message}
-if(ok)f.reset();note.textContent=t(ok?T.ok:T.fail)+(ok?"":" ("+why+")");note.className=ok?"full":"full err";btn.disabled=false;btn.textContent=t(T.now)};
+if(ok){f.reset();try{localStorage.setItem("melaSent",JSON.stringify([...done,d.phone]))}catch(err){}}note.textContent=t(ok?T.ok:T.fail)+(ok?"":" ("+why+")");note.className=ok?"full":"full err";btn.disabled=false;btn.textContent=t(T.now)};
 const plan=(n,p,l)=>`<article class="plan" tabindex="0"><h3>${t(n)}</h3><div class="price">${p} <small>${t(T.month)}</small></div><ul>${l.map(i=>`<li>${t(i)}</li>`).join("")}</ul></article>`;
 put("pricing",`<h2>${t(T.pricing)}</h2><p>${t(T.pLead)}</p><div class="plans">${plan(basic,C.basic,[["Online registration","የኦንላይን ምዝገባ"],["Normal applications: jobs that match your qualifications","መደበኛ ማመልከቻ፦ ከብቃትዎ ጋር ለሚዛመዱ ሥራዎች"]])}${plan(pro,C.pro,[["In-person registration","በአካል ምዝገባ"],["Brute-force applications: as many eligible jobs as reasonably possible","ብሩት-ፎርስ፦ ብቁ ለሆኑባቸው በተቻለ መጠን ብዙ ሥራዎች"]])}</div>`);
 pick(picked);
