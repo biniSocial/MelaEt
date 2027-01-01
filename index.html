@@ -61,6 +61,7 @@ footer{background:var(--d);color:#fff;padding:36px 0 28px}
 .pics i{height:360px}@media(max-width:760px){.pics i{height:220px}}
 @media(max-width:760px){#how .split{gap:0}#how .pics{gap:12px}#how .pics i{position:relative;height:270px;margin-top:0;border:0;overflow:hidden}#how .pics i+i{margin-top:28px}#how .pics i::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#080f3300 30%,var(--d) 100%)}#how .pics+div{position:relative;margin-top:-88px;text-shadow:0 2px 8px var(--d)}#services .g3{display:flex;flex-direction:column;gap:48px}#services .svc{position:sticky;top:84px;min-height:250px;border-top:6px solid var(--y);box-shadow:0 -8px 24px #0A174E33}#services .svc:nth-child(2){top:98px}#services .svc:nth-child(3){top:112px}#services .svc:nth-child(4){top:126px}#services .svc:nth-child(n+5){top:140px}}
 #note{margin:0;min-height:1.8em;line-height:1.8}#note.err{color:#b3261e}#note.err::before{content:"⚠";margin-right:6px}.plan ul{margin:8px 0 0;padding-left:20px;list-style:disc}.plan li{margin-bottom:8px}@media(max-width:760px){.plan:not(.on) ul{display:none}}
+#f button:disabled{opacity:.5;cursor:not-allowed}
 </style></head><body>
 <header><div class="w"><a class="brand" href="#home">Mela <b>ET</b></a><nav id="nav"></nav><a class="btn cta" href="#register"></a><button class="lang" id="lang"></button><button id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></header>
 <main>
@@ -125,6 +126,8 @@ const x={book:["Book Now","አሁን ይመዝገቡ"],svc:["Service","አገል
 help:["How can we help? Tell us the job you want","እንዴት እንርዳዎ? የሚፈልጉትን ሥራ ይንገሩን"],touch:["Easy to reach us","በቀላሉ ያግኙን"],links:["Useful Links","ጠቃሚ ማገናኛዎች"]};
 const all=serv;
 const info=()=>[[["Telegram","ቴሌግራም"],C.channel,C.channel],[["Phone","ስልክ"],C.phone,"tel:"+C.phone.replace(/\s/g,"")],[["Email","ኢሜይል"],C.email,"mailto:"+C.email]].map(([k,v,u])=>`<p><strong>${t(k)}:</strong> ${v?`<a href="${u}">${v==C.channel?"@"+C.telegramUser:v}</a>`:t(T.soonAdd)}</p>`).join("");
+let busy=false,sent=false;
+function lock(){const b=$("#f button");b.disabled=busy||sent;b.textContent=t(busy?T.sending:sent?T.ok:T.now)}
 function who_(){$("#who").innerHTML=`<div class="w"><h2>${t(T.who)}</h2><div class="slide"><h3>${t(who[slide][0])}</h3><p>${t(who[slide][1])}</p></div><div class="dots">${who.map((w,i)=>`<button data-s="${i}" aria-label="${t(w[0])}" aria-current="${i==slide}"></button>`).join("")}</div></div>`}
 let picked=0;
 function pick(i){picked=i;document.querySelectorAll(".plan").forEach((c,n)=>c.classList.toggle("on",n==i))}
@@ -141,15 +144,16 @@ const input=(k,type="text")=>`<label>${t(F[k])}<input name="${k}" type="${type}"
 put("register",`<div class="book"><i></i><div class="card"><h2>${t(T.reg)}</h2><p>${t(T.privacy)}</p><form id="f">${input("name")}${input("phone","tel")}${input("city")}<label>${L?"ዕቅድ":"Plan"}<select name="plan">${[basic,pro].map((p,i)=>`<option value="${i}">${t(p)}</option>`).join("")}</select></label><label class="full">${t(x.help)}<textarea name="job" rows="3" maxlength="300" required></textarea></label><button class="btn">${t(T.now)}</button><p class="full" id="note" role="status"></p></form></div></div>`);
 for(const k in old)$("#f").elements[k].value=old[k];
 $("#f").oninput=e=>{const i=e.target,bad={name:/[^\p{L}\p{M} .'’-]/gu,phone:/[^0-9]/g,city:/[^\p{L}\p{M} .'’-]/gu}[i.name];if(bad&&!e.isComposing){const v=i.value.replace(bad,"").replace(/ {2,}/g," ");if(v!==i.value)i.value=v}$("#note").textContent="";$("#note").className="full"};
-$("#f").onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector("button"),note=$("#note"),d=Object.fromEntries(new FormData(f));
+lock();
+$("#f").onsubmit=async e=>{e.preventDefault();if(busy||sent)return;const f=e.target,note=$("#note"),d=Object.fromEntries(new FormData(f));
 note.textContent="";note.className="full";
 let done=[];try{done=JSON.parse(localStorage.getItem("melaSent"))||[]}catch(err){}
 if(done.includes(d.phone)){note.textContent=L?"በዚህ ስልክ ቁጥር ቀድመው ተመዝግበዋል።":"You have already registered with this phone number.";note.className="full err";return}
-btn.disabled=true;btn.textContent=t(T.sending);
+busy=true;lock();
 let ok=false,why="";
 try{const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:"91054130-f171-4253-aea2-556cbc7067c1",subject:"New Mela ET registration",name:d.name.trim(),phone:d.phone,city:d.city,plan:[basic,pro][d.plan][0],job:d.job})});
 const j=await r.json().catch(()=>({}));ok=r.ok&&String(j.success)==="true";if(!ok)why="HTTP "+r.status+": "+(j.message||j.body?.message||"no details")}catch(err){why=err.name+": "+err.message}
-if(ok){f.reset();try{localStorage.setItem("melaSent",JSON.stringify([...done,d.phone]))}catch(err){}}note.textContent=t(ok?T.ok:T.fail)+(ok?"":" ("+why+")");note.className=ok?"full":"full err";btn.disabled=false;btn.textContent=t(T.now)};
+if(ok){f.reset();try{localStorage.setItem("melaSent",JSON.stringify([...done,d.phone]))}catch(err){}}note.textContent=t(ok?T.ok:T.fail)+(ok?"":" ("+why+")");note.className=ok?"full":"full err";busy=false;sent=ok;lock()};
 const plan=(n,p,l)=>`<article class="plan" tabindex="0"><h3>${t(n)}</h3><div class="price">${p} <small>${t(T.month)}</small></div><ul>${l.map(i=>`<li>${t(i)}</li>`).join("")}</ul></article>`;
 put("pricing",`<h2>${t(T.pricing)}</h2><p>${t(T.pLead)}</p><div class="plans">${plan(basic,C.basic,[["Online registration","የኦንላይን ምዝገባ"],["Normal applications: jobs that match your qualifications","መደበኛ ማመልከቻ፦ ከብቃትዎ ጋር ለሚዛመዱ ሥራዎች"]])}${plan(pro,C.pro,[["In-person registration","በአካል ምዝገባ"],["Brute-force applications: as many eligible jobs as reasonably possible","ብሩት-ፎርስ፦ ብቁ ለሆኑባቸው በተቻለ መጠን ብዙ ሥራዎች"]])}</div>`);
 pick(picked);
