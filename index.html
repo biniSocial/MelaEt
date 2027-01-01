@@ -144,12 +144,9 @@ $("#f").oninput=e=>{const i=e.target,bad={name:/[^\p{L}\p{M} .'’-]/gu,phone:/[
 $("#f").onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector("button"),note=$("#note"),d=Object.fromEntries(new FormData(f));
 note.textContent="";note.className="full";btn.disabled=true;btn.textContent=t(T.sending);
 let ok=false;
-try{const r=await fetch("https://formsubmit.co/ajax/"+C.email,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"New Mela ET registration",name:d.name.trim(),phone:d.phone,city:d.city,plan:[basic,pro][d.plan][0],job:d.job})});
+try{const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:"91054130-f171-4253-aea2-556cbc7067c1",subject:"New Mela ET registration",name:d.name.trim(),phone:d.phone,city:d.city,plan:[basic,pro][d.plan][0],job:d.job})});
 const j=await r.json();ok=r.ok&&String(j.success)==="true"}catch(err){}
-if(ok)f.reset();note.textContent=t(ok?T.ok:T.fail);note.className=ok?"full":"full err";
-if(!ok){const msg=[["Name",d.name.trim()],["Phone",d.phone],["City",d.city],["Plan",[basic,pro][d.plan][0]],["Job",d.job]].map(r=>r.join(": ")).join("\n");
-note.insertAdjacentHTML("beforeend",`<br>${t(T.send)}<span id="out" style="display:block;white-space:pre-wrap;margin:8px 0"></span><button type="button" class="btn" id="copy">${L?"ቅዳ":"Copy message"}</button><a class="btn" href="https://t.me/${C.telegramUser}" target="_blank" rel="noopener">Telegram</a>`);
-$("#out").textContent=msg}btn.disabled=false;btn.textContent=t(T.now)};
+if(ok)f.reset();note.textContent=t(ok?T.ok:T.fail);note.className=ok?"full":"full err";btn.disabled=false;btn.textContent=t(T.now)};
 const plan=(n,p,l)=>`<article class="plan" tabindex="0"><h3>${t(n)}</h3><div class="price">${p} <small>${t(T.month)}</small></div><ul>${l.map(i=>`<li>${t(i)}</li>`).join("")}</ul></article>`;
 put("pricing",`<h2>${t(T.pricing)}</h2><p>${t(T.pLead)}</p><div class="plans">${plan(basic,C.basic,[["Online registration","የኦንላይን ምዝገባ"],["Normal applications: jobs that match your qualifications","መደበኛ ማመልከቻ፦ ከብቃትዎ ጋር ለሚዛመዱ ሥራዎች"]])}${plan(pro,C.pro,[["In-person registration","በአካል ምዝገባ"],["Brute-force applications: as many eligible jobs as reasonably possible","ብሩት-ፎርስ፦ ብቁ ለሆኑባቸው በተቻለ መጠን ብዙ ሥራዎች"]])}</div>`);
 pick(picked);
